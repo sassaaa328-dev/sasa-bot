@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>لوحة تحكم بوت سيزر</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif}
+body{background:#0f1419;color:#e1e8ed;min-height:100vh;padding:20px}
+.container{max-width:1200px;margin:0 auto}
+header{background:linear-gradient(135deg,#1da1f2,#0088cc);padding:20px 30px;border-radius:16px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header h1{font-size:24px}
+.status-badge{padding:6px 14px;border-radius:20px;font-size:14px;font-weight:600;background:rgba(255,255,255,0.2)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px;margin-bottom:20px}
+.stat{background:#1a1f26;padding:20px;border-radius:12px;border:1px solid #2a3038}
+.stat-label{font-size:13px;color:#8899a6;margin-bottom:8px}
+.stat-value{font-size:28px;font-weight:700;color:#1da1f2}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:20px}
+.card{background:#1a1f26;border-radius:16px;padding:24px;border:1px solid #2a3038}
+.card h2{font-size:18px;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.account{display:flex;justify-content:space-between;align-items:center;padding:12px;background:#252b34;border-radius:10px;margin-bottom:10px;gap:10px;flex-wrap:wrap}
+.account-info{flex:1;min-width:150px}
+.account-name{font-weight:600;margin-bottom:4px}
+.account-target{font-size:13px;color:#8899a6}
+.account-status{font-size:12px;padding:3px 8px;border-radius:12px;margin-right:8px}
+.status-running{background:#1a4d2e;color:#4ade80}
+.status-stopped{background:#4d1a1a;color:#f87171}
+.btn{padding:8px 14px;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;transition:all 0.2s;font-family:inherit}
+.btn:hover{opacity:0.85;transform:translateY(-1px)}
+.btn-start{background:#22c55e;color:#fff}
+.btn-stop{background:#ef4444;color:#fff}
+.btn-delete{background:#374151;color:#fff}
+.btn-primary{background:#1da1f2;color:#fff;width:100%;padding:12px}
+.btn-rush{background:#f59e0b;color:#fff;width:100%;padding:12px}
+input,select{width:100%;padding:12px;background:#0f1419;border:1px solid #2a3038;border-radius:10px;color:#e1e8ed;font-size:14px;font-family:inherit;margin-bottom:12px}
+input:focus,select:focus{outline:none;border-color:#1da1f2}
+.form-row{display:flex;gap:10px;flex-wrap:wrap}
+.form-row>*{flex:1;min-width:150px}
+.toast{position:fixed;bottom:20px;right:20px;background:#1da1f2;color:#fff;padding:14px 22px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.5);opacity:0;transform:translateY(20px);transition:all 0.3s;z-index:1000}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.error{background:#ef4444}
+.toast.success{background:#22c55e}
+.empty{text-align:center;color:#8899a6;padding:30px;font-size:14px}
+.loading{text-align:center;padding:20px;color:#8899a6}
+@media(max-width:600px){.grid{grid-template-columns:1fr}header h1{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<h1>🤖 لوحة تحكم بوت سيزر</h1>
+<span class="status-badge" id="uptime">⏱️ جاري التحميل...</span>
+</header>
+
+<div class="stats">
+<div class="stat"><div class="stat-label">👥 إجمالي الحسابات</div><div class="stat-value" id="total-accounts">0</div></div>
+<div class="stat"><div class="stat-label">🟢 حسابات شغالة</div><div class="stat-value" id="active-accounts">0</div></div>
+<div class="stat"><div class="stat-label">⚡ خيوط نشطة</div><div class="stat-value" id="active-threads">0</div></div>
+</div>
+
+<div class="grid">
+<div class="card">
+<h2>👥 الحسابات</h2>
+<div id="accounts-list"><div class="loading">جاري التحميل...</div></div>
+</div>
+
+<div class="card">
+<h2>➕ إضافة حساب</h2>
+<input type="text" id="new-username" placeholder="اسم المستخدم">
+<input type="text" id="new-password" placeholder="كلمة المرور">
+<input type="text" id="new-target" placeholder="الحساب الهدف">
+<button class="btn btn-primary" onclick="addAccount()">إضافة الحساب</button>
+</div>
+
+<div class="card">
+<h2>🎯 رشق</h2>
+<select id="rush-account"><option value="">اختر حساب...</option></select>
+<select id="rush-type">
+<option value="followers">👥 متابعين</option>
+<option value="likes">❤️ إعجابات</option>
+<option value="views">👁️ مشاهدات</option>
+<option value="comments">💬 تعليقات</option>
+</select>
+<input type="number" id="rush-amount" placeholder="الكمية (الحد الأدنى 50)" min="50" value="50">
+<input type="text" id="rush-target" placeholder="الهدف (اسم المستخدم أو رابط الفيديو)">
+<button class="btn btn-rush" onclick="doRush()">🚀 إرسال الرشق</button>
+</div>
+
+<div class="card">
+<h2>🛑 إيقاف شامل</h2>
+<p style="color:#8899a6;font-size:13px;margin-bottom:14px">إيقاف جميع الخيوط والحسابات الشغالة</p>
+<button class="btn btn-stop" style="width:100%;padding:12px" onclick="stopAll()">⏹️ إيقاف كل التجميع</button>
+<button class="btn btn-primary" style="background:#374151;margin-top:10px" onclick="loadAll()">🔄 تحديث</button>
+</div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function showToast(msg, type='info') {
+    const t = $('toast');
+    t.textContent = msg;
+    t.className = 'toast show ' + type;
+    setTimeout(() => t.className = 'toast', 3000);
+}
+
+async function api(path, method='GET', body=null) {
+    const opts = {method, headers: {'Content-Type': 'application/json'}};
+    if (body) opts.body = JSON.stringify(body);
+    const r = await fetch(path, opts);
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'خطأ');
+    return j;
+}
+
+async function loadStatus() {
+    try {
+        const s = await api('/api/status');
+        $('total-accounts').textContent = s.total_accounts;
+        $('active-accounts').textContent = s.active_accounts;
+        $('active-threads').textContent = s.active_threads;
+        const mins = Math.floor(s.uptime / 60);
+        const hrs = Math.floor(mins / 60);
+        $('uptime').textContent = `⏱️ منذ ${hrs}س ${mins%60}د`;
+    } catch(e) {}
+}
+
+async function loadAccounts() {
+    try {
+        const accs = await api('/api/accounts');
+        const list = $('accounts-list');
+        const entries = Object.values(accs);
+        if (entries.length === 0) {
+            list.innerHTML = '<div class="empty">لا توجد حسابات بعد</div>';
+            return;
+        }
+        list.innerHTML = entries.map(a => `
+            <div class="account">
+                <div class="account-info">
+                    <div class="account-name">
+                        <span class="account-status ${a.running?'status-running':'status-stopped'}">${a.running?'🟢 شغال':'🔴 واقف'}</span>
+                        👤 ${a.username}
+                    </div>
+                    <div class="account-target">🎯 ${a.target}</div>
+                </div>
+                <div style="display:flex;gap:6px">
+                    ${a.running 
+                        ? `<button class="btn btn-stop" onclick="stopAccount('${a.username}')">⏹️</button>`
+                        : `<button class="btn btn-start" onclick="startAccount('${a.username}')">▶️</button>`
+                    }
+                    <button class="btn btn-delete" onclick="deleteAccount('${a.username}')">🗑️</button>
+                </div>
+            </div>
+        `).join('');
+        // Update rush dropdown
+        const sel = $('rush-account');
+        const cur = sel.value;
+        sel.innerHTML = '<option value="">اختر حساب...</option>' + entries.map(a => 
+            `<option value="${a.username}" ${cur===a.username?'selected':''}>${a.username} (${a.running?'🟢':'🔴'})</option>`
+        ).join('');
+    } catch(e) {}
+}
+
+async function addAccount() {
+    const u = $('new-username').value.trim();
+    const p = $('new-password').value.trim();
+    const t = $('new-target').value.trim();
+    if (!u || !p || !t) { showToast('املأ كل الحقول', 'error'); return; }
+    try {
+        await api('/api/accounts', 'POST', {username: u, password: p, target: t});
+        showToast('✅ تم إضافة الحساب', 'success');
+        $('new-username').value = '';
+        $('new-password').value = '';
+        $('new-target').value = '';
+        loadAccounts();
+    } catch(e) { showToast('❌ ' + e.message, 'error'); }
+}
+
+async function deleteAccount(u) {
+    if (!confirm(`حذف الحساب ${u}؟`)) return;
+    try {
+        await api(`/api/accounts/${u}`, 'DELETE');
+        showToast('🗑️ تم الحذف', 'success');
+        loadAccounts();
+    } catch(e) { showToast('❌ ' + e.message, 'error'); }
+}
+
+async function startAccount(u) {
+    try {
+        await api(`/api/accounts/${u}/start`, 'POST');
+        showToast(`▶️ جاري تشغيل ${u}`, 'success');
+        setTimeout(loadAccounts, 2000);
+    } catch(e) { showToast('❌ ' + e.message, 'error'); }
+}
+
+async function stopAccount(u) {
+    try {
+        await api(`/api/accounts/${u}/stop`, 'POST');
+        showToast(`⏹️ جاري إيقاف ${u}`, 'success');
+        setTimeout(loadAccounts, 1500);
+    } catch(e) { showToast('❌ ' + e.message, 'error'); }
+}
+
+async function doRush() {
+    const u = $('rush-account').value;
+    const t = $('rush-type').value;
+    const a = parseInt($('rush-amount').value);
+    const target = $('rush-target').value.trim();
+    if (!u) { showToast('اختر حساب', 'error'); return; }
+    if (!a || a < 50) { showToast('الحد الأدنى 50', 'error'); return; }
+    if (!target) { showToast('أدخل الهدف', 'error'); return; }
+    showToast('⏳ جاري الرشق...', 'info');
+    try {
+        const r = await api('/api/rush', 'POST', {username: u, type: t, amount: a, target: target});
+        showToast(`✅ تم الرشق! قبل: ${r.before} → بعد: ${r.after}`, 'success');
+        $('rush-target').value = '';
+    } catch(e) { showToast('❌ ' + e.message, 'error'); }
+}
+
+async function stopAll() {
+    if (!confirm('إيقاف كل التجميع؟')) return;
+    try {
+        await api('/api/stop_all', 'POST');
+        showToast('⏹️ تم إيقاف الكل', 'success');
+        setTimeout(loadAccounts, 1500);
+    } catch(e) { showToast('❌ ' + e.message, 'error'); }
+}
+
+function loadAll() { loadStatus(); loadAccounts(); }
+
+loadAll();
+setInterval(loadAll, 5000);
+</script>
+</body>
+</html>
